@@ -3,7 +3,7 @@
  * Draft editing never talks to the keyboard; only explicit connect / apply / read actions do.
  */
 import {
-  CHANNELS, ZONES, EFFECTS, GROUPS, PALETTE, QUICK_SCENES, DEFAULT_LIGHTING,
+  CHANNELS, ZONES, EFFECTS, GROUPS, PALETTE, QUICK_SCENES, DEFAULT_LIGHTING, LOGO_DUAL_SOFT_PRESET,
   getEffect, effectUsesColor, effectUsesSpeed, clamp, normalizeHex, hexToHsv,
   hsvToHex, snapshotOf, sameLighting, isValidLighting,
 } from './effects.js';
@@ -67,6 +67,8 @@ const els = {
   satValue: $('#satValue'),
   hexInput: $('#hexInput'),
   colorDone: $('#colorDone'),
+  dualPreset: $('#logoDualPreset'),
+  dualPresetBtn: $('#logoDualPresetBtn'),
   pickerChip: $('#pickerChip'),
   pickerName: $('#pickerName'),
   pickerHex: $('#pickerHex'),
@@ -395,6 +397,10 @@ function syncSliders() {
   els.speedValue.textContent = speedEnabled ? `${sPct}%` : '—';
   els.speedRange.style.setProperty('--fill', `${sPct}%`);
   els.speedRange.setAttribute('aria-valuetext', speedEnabled ? `${channel.label}速度 ${sPct}%` : '当前灯效不需要速度');
+
+  const showDualPreset = activeZone === 'logo' && zoneState.effect === 4;
+  els.dualPreset.hidden = !showDualPreset;
+  els.dualPresetBtn.disabled = busy();
 }
 
 function syncScenes() {
@@ -570,6 +576,13 @@ function selectEffect(id) {
   state[activeZone].effect = effect.id;
   if (!effectUsesColor(activeZone, effect.id)) closeColorPopover(false);
   edited();
+}
+
+function applySoftDualPreset() {
+  if (busy() || activeZone !== 'logo' || state.logo.effect !== 4) return;
+  Object.assign(state.logo, LOGO_DUAL_SOFT_PRESET);
+  edited();
+  toast('已套用柔和双色方案：保留当前目标色，亮度 130 · 饱和度 120 · 速度 4。', 'success', 4800);
 }
 
 function applyScene(sceneId) {
@@ -844,6 +857,8 @@ function bindEvents() {
     if (!btn || busy()) return;
     if (applyColorHex(btn.dataset.hex)) edited();
   });
+
+  els.dualPresetBtn.addEventListener('click', applySoftDualPreset);
 
   els.brightnessRange.addEventListener('input', () => {
     if (busy()) return;

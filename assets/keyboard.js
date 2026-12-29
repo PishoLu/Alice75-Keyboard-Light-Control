@@ -391,14 +391,16 @@ export class KeyboardPreview {
         c2 = hsl(hue + 118, 0.95, 62);
         c3 = hsl(hue + 238, 0.95, 58);
         break;
-      case 'logo-breathe':
-        // On the keyboard the logo breathes between two colours instead of
-        // fading to black. The second colour is firmware-defined; the preview
-        // uses a complementary hue and crossfades in RGB so brightness stays level.
+      case 'logo-dual':
+        // The keyboard's Logo effect 4 is a dual-colour crossfade, not a fade
+        // to black. The second colour is firmware-defined; the preview
+        // uses a complementary hue and the same saturation, so low-saturation
+        // settings visibly converge just as they become harder to distinguish
+        // on hardware. Brightness stays level during the crossfade.
         {
           const phase = 0.5 - 0.5 * Math.cos(t * 2.05);
           const base = hsvToRgb(state.hue, state.sat);
-          const other = hsvToRgb((state.hue + 128) % 256, Math.max(state.sat, 170));
+          const other = hsvToRgb((state.hue + 128) % 256, state.sat);
           const r = base[0] + (other[0] - base[0]) * phase;
           const g = base[1] + (other[1] - base[1]) * phase;
           const b = base[2] + (other[2] - base[2]) * phase;

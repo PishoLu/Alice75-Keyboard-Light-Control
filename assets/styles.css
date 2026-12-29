@@ -535,7 +535,7 @@ a:focus-visible,
 }
 
 .stage-head p {
-  max-width: 520px;
+  max-width: 620px;
   margin: 9px 0 0;
   color: var(--muted);
   font-size: 12.8px;
@@ -1703,6 +1703,50 @@ a:focus-visible,
   box-shadow: inset 0 0 0 2px #141620, inset 0 0 0 3.5px #fff, 0 0 14px var(--swatch);
 }
 
+/* Logo dual-colour crossfade: explicit, opt-in softer preset */
+.dual-preset {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 9px 8px 11px;
+  border: 1px solid rgba(var(--accent-rgb), 0.25);
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.105), rgba(255, 255, 255, 0.025));
+}
+
+.dual-preset[hidden] {
+  display: none;
+}
+
+.dual-preset-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dual-preset-copy b {
+  color: var(--text-soft);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.dual-preset-copy span {
+  color: var(--muted-2);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.dual-preset .btn-tiny {
+  flex: none;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+
 /* Brightness & speed rows */
 .slider-list {
   display: flex;
@@ -2082,6 +2126,34 @@ a:focus-visible,
   color: var(--muted);
   font-size: 12.5px;
   line-height: 1.75;
+}
+
+.info-dual {
+  margin: 14px 0 4px;
+  padding: 11px 13px 12px;
+  border: 1px solid rgba(var(--accent-rgb), 0.25);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.11), rgba(255, 255, 255, 0.025));
+}
+
+.info-dual b {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.info-dual p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.72;
+}
+
+.info-dual p + p {
+  margin-top: 6px;
 }
 
 .info-dialog h3 {
