@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0b10">
+  <meta name="description" content="Feker Alice75 键盘的网页调光台：可视化调节 46 种背光与 7 种 Logo 灯效，在 Chrome 或 Edge 中通过 WebHID 直接读写键盘灯光。">
+  <title>Alice75 Light Studio · 双通道灯光调光台</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script type="module" src="assets/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#controlPanel">跳到调光面板</a>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Alice75 Light Studio 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="40" height="40" focusable="false">
+            <defs>
+              <linearGradient id="brand-grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#7B6CFF"/>
+                <stop offset=".52" stop-color="#5CD9E8"/>
+                <stop offset="1" stop-color="#FF8FC7"/>
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" rx="12" fill="url(#brand-grad)"/>
+            <path d="M20 6.5c1.9 7.1 5.4 10.6 12.5 12.5-7.1 1.9-10.6 5.4-12.5 12.5C18.1 24.4 14.6 20.9 7.5 19 14.6 17.1 18.1 13.6 20 6.5Z" fill="#0B0D14" fill-opacity=".88"/>
+            <circle cx="20" cy="19" r="3.1" fill="#fff"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <b>ALICE75</b>
+          <small>LIGHT STUDIO</small>
+        </span>
+      </a>
+
+      <div class="topbar-center" aria-hidden="true">
+        <span class="topbar-pill">FEKER ALICE75 · 专属网页调光台</span>
+      </div>
+
+      <div class="top-actions">
+        <span class="connection-badge" id="connectionBadge" data-state="offline" role="status" aria-live="polite">
+          <i aria-hidden="true"></i>
+          <span id="connectionText">预览模式</span>
+        </span>
+        <button class="btn btn-connect" id="connectBtn" type="button">连接键盘</button>
+        <button class="icon-btn" id="infoBtn" type="button" aria-label="设备信息与使用说明" title="设备信息与使用说明" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5.2"/>
+            <circle cx="12" cy="7.6" r=".7" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-panel" aria-labelledby="heroTitle">
+        <div class="stage-head">
+          <div class="stage-head-copy">
+            <span class="section-kicker">LIGHT, YOUR WAY</span>
+            <h1 id="heroTitle">把光，调成你的样子。</h1>
+            <p>为 Feker Alice75 打造的双通道调光台。先在左侧即时预览，再一键写入键盘。</p>
+          </div>
+          <span class="preview-chip"><i aria-hidden="true"></i>实时预览</span>
+        </div>
+
+        <div class="stage" id="stage">
+          <div class="stage-grid" aria-hidden="true"></div>
+          <div class="stage-orbit" aria-hidden="true"></div>
+          <div class="preview-status"><i aria-hidden="true"></i><span id="previewStatus">预览模式 · 尚未连接键盘</span></div>
+          <div class="keyboard-wrap">
+            <div class="keyboard" id="keyboard"></div>
+          </div>
+          <div class="stage-floor" aria-hidden="true"></div>
+        </div>
+
+        <div class="stage-footer">
+          <div class="stage-caption">
+            <div class="stage-caption-line">
+              <strong id="captionTitle">左右流光</strong>
+              <span id="captionTag">背光 · 46 种灯效</span>
+            </div>
+            <p id="captionDesc">彩虹沿着左右方向依次铺开。</p>
+          </div>
+          <div class="current-swatches" role="group" aria-label="两个灯光区域的当前颜色">
+            <span class="swatch-pill"><i id="swatchBacklight" aria-hidden="true"></i>背光</span>
+            <span class="swatch-pill"><i id="swatchLogo" aria-hidden="true"></i>Logo</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="control-panel" id="controlPanel" aria-label="调光面板">
+        <div class="zone-tabs" role="tablist" aria-label="选择灯光区域">
+          <button class="zone-tab" id="tab-backlight" role="tab" aria-selected="true" aria-controls="zonePanel" data-zone="backlight" type="button">
+            <span class="zone-tab-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2.6" y="6" width="18.8" height="12" rx="3"/>
+                <path d="M6.3 10h.01M10.1 10h.01M13.9 10h.01M17.8 10h.01M7.2 14h9.6"/>
+              </svg>
+            </span>
+            <span class="zone-tab-copy">
+              <b>按键背光</b>
+              <small>46 种灯效 · 全键</small>
+            </span>
+          </button>
+          <button class="zone-tab" id="tab-logo" role="tab" aria-selected="false" aria-controls="zonePanel" data-zone="logo" tabindex="-1" type="button">
+            <span class="zone-tab-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="2.8" width="6" height="18.4" rx="3"/>
+                <path d="M12 6.4v11.2"/>
+              </svg>
+            </span>
+            <span class="zone-tab-copy">
+              <b>Logo 灯条</b>
+              <small>7 种灯效 · 右侧灯带</small>
+            </span>
+          </button>
+        </div>
+
+        <section class="scene-bar" aria-label="快捷氛围场景">
+          <div class="mini-heading">
+            <span>一键氛围</span>
+            <small>同时设置背光与 Logo</small>
+          </div>
+          <div class="scene-grid" id="sceneGrid"></div>
+        </section>
+
+        <section class="panel-scroll" id="zonePanel" role="tabpanel" aria-labelledby="tab-backlight" tabindex="-1">
+          <div class="effect-heading">
+            <h2 id="effectHeading">灯效模式</h2>
+            <span id="effectCount">背光 · 46 款</span>
+          </div>
+          <div class="effect-groups" id="effectGroups" role="group" aria-label="灯效模式列表"></div>
+        </section>
+
+        <section class="panel-adjust" aria-label="颜色、亮度与速度">
+          <div class="color-row">
+            <span class="row-caption" id="colorCaption">颜色</span>
+            <div class="color-picker" id="colorPicker">
+              <button class="color-toggle" id="colorToggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="colorPopover">
+                <span class="color-chip" id="colorChip" aria-hidden="true"></span>
+                <span class="color-meta">
+                  <b id="colorName">冰川蓝</b>
+                  <small id="colorHex">#36C5F0</small>
+                </span>
+                <span class="color-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>
+                </span>
+              </button>
+
+              <div class="color-popover" id="colorPopover" role="dialog" aria-label="调色盘" hidden>
+                <div class="picker-preview">
+                  <span class="picker-chip" id="pickerChip" aria-hidden="true"></span>
+                  <div class="picker-preview-copy">
+                    <b id="pickerName">冰川蓝</b>
+                    <small id="pickerHex">#36C5F0</small>
+                  </div>
+                </div>
+                <div class="picker-field">
+                  <div class="picker-field-head"><label for="hueRange">色相</label><output id="hueValue" for="hueRange">270°</output></div>
+                  <input class="picker-range picker-hue" id="hueRange" type="range" min="0" max="255" step="1" value="190">
+                </div>
+                <div class="picker-field">
+                  <div class="picker-field-head"><label for="satRange">饱和度</label><output id="satValue" for="satRange">90%</output></div>
+                  <input class="picker-range picker-sat" id="satRange" type="range" min="0" max="255" step="1" value="230">
+                </div>
+                <div class="picker-hex-row">
+                  <label class="hex-field" for="hexInput">
+                    <span>HEX</span>
+                    <input id="hexInput" type="text" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" value="#36C5F0">
+                  </label>
+                  <button class="btn btn-tiny" id="colorDone" type="button">完成</button>
+                </div>
+                <div class="swatch-section">
+                  <span class="swatch-title">快速取色</span>
+                  <div class="swatch-grid" id="swatchGrid" role="group" aria-label="快速取色"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slider-list">
+            <label class="slider-row" for="brightnessRange">
+              <span class="slider-label">亮度</span>
+              <input id="brightnessRange" type="range" min="0" max="180" step="1" value="134">
+              <output class="slider-value" id="brightnessValue" for="brightnessRange">74%</output>
+            </label>
+            <label class="slider-row" id="speedRow" for="speedRange">
+              <span class="slider-label">速度</span>
+              <input id="speedRange" type="range" min="0" max="255" step="1" value="112">
+              <output class="slider-value" id="speedValue" for="speedRange">44%</output>
+            </label>
+          </div>
+        </section>
+
+        <div class="panel-footer">
+          <div class="sync-hint" id="syncHint">
+            <i aria-hidden="true"></i>
+            <span id="syncHintText">预览模式 · 改动尚未写入键盘</span>
+          </div>
+          <button class="btn btn-ghost" id="readBtn" type="button" title="从键盘重新读取当前灯光" disabled>读取</button>
+          <button class="btn btn-sync" id="syncBtn" type="button">连接键盘以应用</button>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="page-footer">
+      <span class="footer-note"><i aria-hidden="true"></i>本地运行 · 无账号 · 不上传任何数据</span>
+      <span class="footer-note">仅写入灯光通道 · 不刷固件、不改键位</span>
+    </footer>
+  </div>
+
+  <div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="false"></div>
+
+  <dialog class="info-dialog" id="infoDialog" aria-labelledby="infoTitle">
+    <div class="info-dialog-inner">
+      <header class="info-head">
+        <div>
+          <span class="section-kicker">DEVICE &amp; GUIDE</span>
+          <h2 id="infoTitle">设备信息与使用说明</h2>
+        </div>
+        <button class="icon-btn" id="infoClose" type="button" aria-label="关闭说明" title="关闭">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="info-grid">
+        <div class="info-cell"><small>设备</small><b>Feker Alice75（VIA 版）</b></div>
+        <div class="info-cell"><small>USB VID / PID</small><b class="mono">36B0 : 3016</b></div>
+        <div class="info-cell"><small>固件协议</small><b>VIA 兼容 · 实测 v12（0x000C）</b></div>
+        <div class="info-cell"><small>灯光接口</small><b>VIA Raw HID · 优先 0xFF60</b></div>
+        <div class="info-cell"><small>灯光通道</small><b>背光 ch3（46 款）· Logo ch2（7 款）</b></div>
+        <div class="info-cell"><small>主控芯片</small><b>公开资料不足，未可靠确认</b></div>
+      </div>
+
+      <p class="info-lede">不需要知道主控型号也能安全调光。这个页面依据 Alice75 的社区 VIA 配置定义与公开协议实现，直接通过键盘的 USB Raw HID 接口读写两个灯光通道。连接时优先筛出 VIA Raw HID 设备，不会因为协议版本号或回包格式略有差异就直接拒绝；只要灯光读写能成功就能用。</p>
+
+      <h3>连接步骤</h3>
+      <ol class="help-list">
+        <li><b>用支持的浏览器打开。</b>请在 Windows 或 macOS 的桌面版 Chrome / Edge 中使用；手机浏览器、Firefox 与 Safari 不支持 WebHID。</li>
+        <li><b>使用数据线连接键盘。</b>请让键盘处于 USB 有线模式，避免经过不带数据线的扩展坞。然后点「连接键盘」，在浏览器弹窗中选择 <code>Alice75</code> 或带有 VIA Raw HID 的接口并允许访问。已授权过的设备不会自动打开，仍需在这里确认。</li>
+        <li><b>读取、调整、应用。</b>连接后页面会先读取键盘的真实灯光。改完效果后点「应用到键盘」，再点「读取」可核对结果。页面会先写入两个灯光通道，再逐个通道提交保存。</li>
+      </ol>
+
+      <h3>找不到键盘？</h3>
+      <ul class="help-list">
+        <li>确认连接线支持数据传输，换一个 USB 口重试；关闭 VIA、驱动工具等可能占用同一 HID 接口的程序。</li>
+        <li>如果列表里没有出现键盘，点下面的备用入口查看全部 HID 设备；复合设备可能有多个同名接口，优先选 VIA / Raw HID 接口。</li>
+        <li>如果浏览器没有弹出选择框，请在地址栏左侧的网站设置里允许 HID 设备，或刷新页面后重新连接。</li>
+        <li>本地页面必须从 <code>http://127.0.0.1</code> 或 <code>https://</code> 打开，直接双击 HTML 文件无法使用 WebHID。</li>
+      </ul>
+      <button class="help-action" id="pickAnyBtn" type="button">设备列表里找不到？显示全部 HID 设备</button>
+
+      <h3>安全边界</h3>
+      <ul class="help-list">
+        <li>本工具只发送 VIA 灯光指令：读取 <code>0x08</code>、设置 <code>0x07</code>、保存 <code>0x09</code>，且只针对灯光通道 2 和 3。不会刷写固件，也不会改键位、宏或旋钮功能。</li>
+        <li>预览是效果示意，不同固件版本的实际灯效节奏与颜色可能略有差异，请以写入键盘后的真实效果为准。对「按键响应」类灯效，预览会自动演示波纹，实机上由你的按键触发。</li>
+      </ul>
+
+      <p class="info-foot">灯光参数与协议细节见 <a href="README.md" target="_blank" rel="noopener">README</a>。键盘的原始灯光快照已保存在本机研究记录中，如误操作可在键盘上切回原有配置或重新选择灯效后再保存。</p>
+    </div>
+  </dialog>
+</body>
+</html>
