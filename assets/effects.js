@@ -93,7 +93,7 @@ const logo = [
   [1, '波浪', 'WAVE', '自动循环的彩色波浪，缓缓流过灯带。', 'logo-wave', 'wave', { color: false }],
   [2, '固定波纹', 'FIXED WAVE', '让当前颜色以固定波纹停在灯带上。', 'logo-fixed', 'wave'],
   [3, '光谱流转', 'SPECTRUM', '完整光谱自动流转，不需要挑选颜色。', 'logo-spectrum', 'flow', { color: false }],
-  [4, '呼吸', 'BREATHE', '当前颜色由亮渐暗、再渐亮；应用后由本页面实时驱动，需保持页面打开。', 'logo-breathe', 'breathe'],
+  [4, '双色交替', 'DUAL COLOUR', '原厂双色模式：目标色与另一色（约互补色）来回渐变，不会渐暗到黑。降低饱和度两色更接近；只降亮度只会一起变暗。', 'logo-dual', 'breathe'],
   [5, '常亮', 'LIGHT', '一整条只留当前颜色，稳定、安静、克制。', 'logo-light', 'solid'],
   [6, '关机熄灭', 'SHUTDOWN', '键盘进入关机或休眠时自动熄灭。', 'logo-shutdown', 'off', { color: false }],
 ].map(([id, name, en, desc, kind, icon, extra = {}]) => ({
@@ -111,6 +111,12 @@ const logo = [
 export const EFFECTS = { backlight, logo };
 
 export const GROUPS = ['基础', '光带漩涡', '流光幻彩', '按键响应', '律动自然'];
+
+/**
+ * Settings confirmed on Alice75 hardware as a softer, still-visible two-tone
+ * breathe. Keep the user's hue and only soften saturation, brightness and pace.
+ */
+export const LOGO_DUAL_SOFT_PRESET = Object.freeze({ brightness: 130, speed: 4, sat: 120 });
 
 export function getEffect(zone, id) {
   return EFFECTS[zone].find((e) => e.id === Number(id)) || EFFECTS[zone][0];
