@@ -1,35 +1,44 @@
 # Alice75 Light Studio
 
-给 **Feker Alice75** 做的本地双通道调光台：不用背快捷键，在浏览器里直接预览、调色、调亮度与速度，再把灯光写入键盘。
+给 **Feker Alice75** 做的双通道网页调光台：不用背快捷键，在浏览器里直接预览、调色、调亮度与速度，再把灯光写入键盘。
+
+**在线使用：** [https://pisholu.github.io/Alice75-Keyboard-Light-Control/](https://pisholu.github.io/Alice75-Keyboard-Light-Control/)  
+**源码仓库：** [PishoLu/Alice75-Keyboard-Light-Control](https://github.com/PishoLu/Alice75-Keyboard-Light-Control)
 
 ![桌面界面预览](docs/screenshot.png)
 
 - 支持 **按键背光（通道 3，46 款灯效）** 和 **Logo 灯条（通道 2，7 款灯效）**
 - 可视化调色盘，支持 HEX、HSV 滑杆、14 组预设色，以及一键氛围场景
 - 提供键盘外观实时预览；预览只是效果示意，不会假装已经写入硬件
-- 电脑直连键盘的 VIA Raw HID 接口，不经过云端，也没有第三方依赖
+- 电脑直连键盘的 VIA Raw HID 接口，灯光数据不经过服务器，也没有运行时第三方依赖
 
 > 本项目是个人做的第三方工具，与 Feker、VIA 官方没有关联。
 
-## 快速开始
+## 在线使用
+
+**需要：** Windows 或 macOS 的桌面版 Chrome / Edge，以及一条支持数据传输的 USB 线。在线版不需要安装 Node.js 或下载文件。
+
+1. 用支持数据的 USB 线连接 Feker Alice75，并先关闭 VIA、其他灯光控制软件或脚本。
+2. 打开上面的在线地址，在页面右上角点击 **连接键盘**，在浏览器弹出的设备列表里选中键盘的 VIA / Raw HID 接口。
+3. 调整效果后点击 **应用改动**。页面会写入两个灯光通道、保存，然后读回键盘实际参数。
+
+页面文件由 GitHub Pages 托管，但灯光读写通过 WebHID 直接在你电脑和键盘之间完成，页面不会把灯光或设备数据发送到服务器。
+
+## 本地运行（可选）
 
 **需要：** Windows 10/11、Node.js 20 或更新版本、桌面版 Chrome 或 Edge。无需 `npm install`。
 
-1. 双击 [start.bat](start.bat)。它会启动本地服务并自动打开浏览器，地址通常是 `http://127.0.0.1:4173`。
-2. 用支持数据的 USB 线连接 Feker Alice75，并先关闭 VIA、其他灯光控制软件或脚本。
-3. 在页面右上角点击 **连接键盘**，在浏览器弹出的设备列表里选中键盘的 VIA / Raw HID 接口。
-4. 调整效果后点击 **应用改动**。页面会写入两个灯光通道、保存，然后读回键盘实际参数。
+离线使用时，进入项目目录后双击 `start.bat`（或运行 `npm start`），它会启动本地服务并自动打开浏览器，地址通常是 `http://127.0.0.1:4173`。
 
 也可以在终端里手动启动：
 
 ```powershell
-cd "D:\Documents\deepseek-harness\default-workspace\alice75-light-studio"
 npm start
 # 不自动打开浏览器 / 换端口：
 node server.mjs --no-open --port 4180
 ```
 
-**必须通过 `http://127.0.0.1` 访问**，不能直接双击 `index.html`：浏览器只允许安全上下文使用 WebHID，本地回环地址满足这个条件。手机浏览器也不支持 WebHID。
+页面必须通过线上 `https://` 地址或本地 `http://127.0.0.1` 访问，**不能直接双击 `index.html`**：浏览器只允许安全上下文使用 WebHID。手机浏览器也不支持 WebHID。
 
 ## 如何连接
 
@@ -55,15 +64,15 @@ node server.mjs --no-open --port 4180
 
 | 现象 | 处理 |
 | --- | --- |
-| 提示不支持 WebHID | 换桌面版 Chrome 或 Edge，并确认使用 `http://127.0.0.1:端口` 打开 |
+| 提示不支持 WebHID | 换桌面版 Chrome 或 Edge，并确认使用在线 `https://pisholu.github.io/...` 地址或本地 `http://127.0.0.1:端口` 打开 |
 | 设备列表为空 | 确认是数据线、键盘已上电、关闭 VIA 等占用程序；再试“显示全部 HID 设备” |
 | 能读取但应用失败 | 重新插拔键盘后再试；确认没有其他程序同时占用同一通道 |
-| 实际灯效和预览不完全一致 | 预览是按效果含义做的近似动画，尤其“按键响应”类在网页里会自动演示；以键盘实机为准 |
+| 实际灯效和预览不完全一致 | 预览是按效果含义做的近似动画，尤其“按键响应”类在网页里会自动演示、Logo 呼吸的第二色为互补色示意；以键盘实机为准 |
 | 手机打不开 | 正常，手机不能使用 WebHID |
 
 ## 功能说明
 
-- **预览模式**：可以放心试所有灯效、配色和场景，只会改页面上的草稿，不会碰设备。
+- **预览模式**：可以放心试所有灯效、配色和场景，只会改页面上的草稿，不会碰设备。Logo“呼吸”在实机上是双色交替，网页以当前色的互补色作为第二色示意；第二色以实机为准。
 - **按键背光 / Logo 灯条**：两个分区独立设置。某些灯效使用固定配色，此时颜色选择会禁用；某些灯效不能调速度。
 - **调色盘**：支持 `#RRGGBB` 输入、色相/饱和度滑杆和预设色块。颜色按 VIA 的 HSV 规则编码成色相与饱和度两个字节。
 - **一键氛围**：极光漫游、落日熔金、深海呼吸、霓虹脉冲、雨落星河、月白极简；同时设置两个通道。
@@ -109,10 +118,10 @@ node server.mjs --no-open --port 4180
 
 ```powershell
 npm run check   # 检查全部 JavaScript 语法
-npm test        # 11 项 VIA 协议与连接逻辑测试，不需要真实键盘
+npm test        # 13 项测试：11 项 VIA 协议与连接逻辑 + 2 项 Logo 呼吸预览
 ```
 
-开发阶段另外用真实 Chrome 无头模式 + 模拟 WebHID 设备做了 91 项界面回归，覆盖 6 个视口（1440 / 1280 / 1024 / 768 / 430 / 390）、46 + 7 款灯效、6 个氛围场景、调色盘、刷新持久化、连接读取、写入保存、读回校验、断开以及“显示全部 HID 设备”备用入口。模拟设备验证的是页面逻辑，不等同于所有固件版本上的实机测试。
+开发阶段另外用真实 Chrome 无头模式 + 模拟 WebHID 设备做了 93 项界面回归，覆盖 6 个视口（1440 / 1280 / 1024 / 768 / 430 / 390）、46 + 7 款灯效、6 个氛围场景、调色盘、Logo 双色呼吸预览、刷新持久化、连接读取、写入保存、读回校验、断开以及“显示全部 HID 设备”备用入口。模拟设备验证的是页面逻辑，不等同于所有固件版本上的实机测试。
 
 ## 目录结构
 
@@ -129,6 +138,7 @@ alice75-light-studio/
 │  ├─ app.js              页面状态、预览动画、弹窗与写入流程
 │  └─ styles.css          响应式界面样式
 ├─ test/via.test.mjs      VIA 协议与连接回归测试
+├─ test/preview.test.mjs  Logo 呼吸预览回归测试
 └─ docs/screenshot.png    页面截图
 ```
 
@@ -138,4 +148,10 @@ alice75-light-studio/
 - [VIA 颜色换算实现](https://github.com/the-via/app/blob/main/src/utils/color-math.ts)
 - [Codex Status Light](https://github.com/star-whisper9/codex-status-light)：社区项目，公开了 Feker Alice75 的 USB 标识、VIA 接口与 Logo 灯光通道用法
 
-页面运行时不需要联网；上面的外链只用于说明资料来源。
+页面逻辑全部在前端运行，灯光数据不会上传；只有首次打开线上站点时会从 GitHub Pages 加载静态文件。
+
+## GitHub Pages 发布
+
+- `main` 分支保存源码、测试和说明。
+- `gh-pages` 分支只保存部署用的 `index.html`、`assets/` 和 `.nojekyll`，GitHub Pages 从该分支根目录发布。
+- 修改页面后，把同一份静态文件同步到 `gh-pages` 分支即可触发 GitHub Pages 自动构建。
