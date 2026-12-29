@@ -93,7 +93,7 @@ const logo = [
   [1, '波浪', 'WAVE', '自动循环的彩色波浪，缓缓流过灯带。', 'logo-wave', 'wave', { color: false }],
   [2, '固定波纹', 'FIXED WAVE', '让当前颜色以固定波纹停在灯带上。', 'logo-fixed', 'wave'],
   [3, '光谱流转', 'SPECTRUM', '完整光谱自动流转，不需要挑选颜色。', 'logo-spectrum', 'flow', { color: false }],
-  [4, '呼吸', 'BREATHE', '双色交替呼吸（网页以互补色示意，第二色以实机为准）。', 'logo-breathe', 'breathe'],
+  [4, '呼吸', 'BREATHE', '当前颜色由亮渐暗、再渐亮；应用后由本页面实时驱动，需保持页面打开。', 'logo-breathe', 'breathe'],
   [5, '常亮', 'LIGHT', '一整条只留当前颜色，稳定、安静、克制。', 'logo-light', 'solid'],
   [6, '关机熄灭', 'SHUTDOWN', '键盘进入关机或休眠时自动熄灭。', 'logo-shutdown', 'off', { color: false }],
 ].map(([id, name, en, desc, kind, icon, extra = {}]) => ({

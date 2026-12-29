@@ -6,8 +6,8 @@
   "description": "Local WebHID lighting studio for Feker Alice75 (VIA, dual-channel RGB + logo light)",
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check assets/effects.js && node --check assets/layout.js && node --check assets/keyboard.js && node --check assets/via.js && node --check assets/app.js",
-    "test": "node test/via.test.mjs && node test/preview.test.mjs"
+    "check": "node --check server.mjs && node --check assets/effects.js && node --check assets/layout.js && node --check assets/keyboard.js && node --check assets/live-breath.js && node --check assets/via.js && node --check assets/app.js",
+    "test": "node test/via.test.mjs && node test/live-breath.test.mjs && node test/preview.test.mjs"
   },
   "engines": {
     "node": ">=20"
