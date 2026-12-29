@@ -9,6 +9,9 @@ import {
 } from './effects.js';
 import { KeyboardPreview } from './keyboard.js';
 import {
+  LiveLogoBreath, logoHardwareSnapshot, LIVE_LOGO_BREATHE_ID, LIVE_LOGO_SOLID_ID,
+} from './live-breath.js';
+import {
   ALICE75, ViaTransport, ViaError, requestAlice75, requestAnyHidDevice, findAuthorizedDevice,
   brightnessPercent, speedPercent,
 } from './via.js';
@@ -106,9 +109,21 @@ let transport = null;
 let baseline = null;
 let deviceName = '';
 let lastLostNoticeAt = 0;
+let live = null;
+let liveTransition = false;
 
-const busy = () => busyAction !== null;
-const isDirty = () => connected && baseline !== null && !sameLighting(state, baseline);
+const busy = () => busyAction !== null || liveTransition;
+const liveActive = () => Boolean(live?.active);
+const livePaused = () => Boolean(live?.active && live.paused);
+const isDirty = () => {
+  if (!connected || baseline === null) return false;
+  if (live?.active) {
+    // A running live breath is backed by Logo solid light on the hardware.
+    if (state.logo.effect !== LIVE_LOGO_BREATHE_ID) return true;
+    return !sameLighting(logoHardwareSnapshot(state), baseline);
+  }
+  return !sameLighting(state, baseline);
+};
 
 function persistDraft() {
   try {
@@ -426,6 +441,8 @@ function syncStageMeta() {
 function syncConnectionUI() {
   const dirty = isDirty();
   const hint = els.syncHint;
+  const active = liveActive();
+  const paused = livePaused();
 
   if (busyAction === 'connect') {
     els.connectionBadge.dataset.state = 'connecting';
@@ -440,7 +457,11 @@ function syncConnectionUI() {
   } else if (connected) {
     els.connectionBadge.dataset.state = 'live';
     els.connectionText.textContent = `已连接 · ${deviceName}`;
-    els.previewStatus.textContent = dirty ? '已连接 · 有未应用的改动' : '已连接 · 键盘与页面同步';
+    if (liveTransition) els.previewStatus.textContent = '已连接 · 正在结束 Logo 实时呼吸…';
+    else if (dirty) els.previewStatus.textContent = '已连接 · 有未应用的改动';
+    else if (active && paused) els.previewStatus.textContent = '已连接 · Logo 实时呼吸已暂停';
+    else if (active) els.previewStatus.textContent = '已连接 · Logo 单色呼吸实时运行中';
+    else els.previewStatus.textContent = '已连接 · 键盘与页面同步';
     els.previewStatus.classList.add('is-live');
   } else {
     els.connectionBadge.dataset.state = 'offline';
@@ -448,13 +469,16 @@ function syncConnectionUI() {
     els.previewStatus.textContent = '预览模式 · 尚未连接键盘';
     els.previewStatus.classList.remove('is-live');
   }
+  // A restrained pulse marks active live breathing; paused/background and
+  // busy states stay still so the indicator never implies LEDs are fading.
+  els.previewStatus.classList.toggle('is-breathing', connected && active && !paused && !busy() && !liveTransition);
 
   els.connectionBadge.title = connected ? `${deviceName} · VIA Raw HID` : '尚未连接键盘，正在预览本地草稿';
 
   els.connectBtn.disabled = busy();
   els.connectBtn.classList.toggle('is-connected', connected);
   els.connectBtn.classList.toggle('is-loading', busyAction === 'connect');
-  els.connectBtn.textContent = busyAction === 'connect' ? '连接中…' : connected ? '断开连接' : '连接键盘';
+  els.connectBtn.textContent = busyAction === 'connect' ? '连接中…' : liveTransition ? '处理中…' : connected ? '断开连接' : '连接键盘';
   els.connectBtn.setAttribute('aria-busy', String(busyAction === 'connect'));
 
   els.readBtn.disabled = !connected || busy();
@@ -468,6 +492,7 @@ function syncConnectionUI() {
   if (busyAction === 'sync') els.syncBtn.textContent = '写入中…';
   else if (!connected) els.syncBtn.textContent = busyAction === 'connect' ? '连接中…' : '连接键盘以应用';
   else if (dirty) els.syncBtn.textContent = '应用改动';
+  else if (active) els.syncBtn.textContent = '实时呼吸中';
   else els.syncBtn.textContent = '已同步';
   els.syncBtn.setAttribute('aria-busy', String(busyAction === 'sync'));
 
@@ -478,11 +503,20 @@ function syncConnectionUI() {
     els.syncHintText.textContent = '正在写入并保存两个通道…';
   } else if (busyAction === 'read') {
     els.syncHintText.textContent = '正在读取键盘当前灯光…';
+  } else if (liveTransition) {
+    hint.classList.add('is-live');
+    els.syncHintText.textContent = '正在保存 Logo 常亮回退并结束实时呼吸…';
   } else if (!connected) {
     els.syncHintText.textContent = '预览模式 · 改动尚未写入键盘';
   } else if (dirty) {
     hint.classList.add('is-dirty');
-    els.syncHintText.textContent = '有未应用的改动，点右侧按钮保存';
+    els.syncHintText.textContent = active ? '有未应用的改动；应用时会先结束当前实时呼吸' : '有未应用的改动，点右侧按钮保存';
+  } else if (active && paused) {
+    hint.classList.add('is-live');
+    els.syncHintText.textContent = '实时呼吸已暂停 · 返回页面后自动继续';
+  } else if (active) {
+    hint.classList.add('is-live');
+    els.syncHintText.textContent = '实时呼吸中 · 请保持页面打开';
   } else {
     hint.classList.add('is-live');
     els.syncHintText.textContent = '键盘与页面一致';
@@ -608,14 +642,26 @@ function notifyLost(message = '键盘连接已断开。页面保留当前预览�
 }
 
 async function loseTransport(t = transport) {
+  const target = t || transport;
   transport = null;
   connected = false;
   baseline = null;
   deviceName = '';
-  if (t) {
-    try { await t.close(); } catch { /* device may already be gone */ }
+  if (live?.active) {
+    try { await live.abort(); } catch { /* loop is already stopping */ }
+  }
+  if (target) {
+    try { await target.close(); } catch { /* device may already be gone */ }
   }
   refreshUI();
+}
+
+function handleLiveError() {
+  if (!transport) return;
+  const t = transport;
+  loseTransport(t).then(() => {
+    notifyLost('Logo 实时呼吸中断：键盘连接已断开。重新连接并应用后可再次开启。');
+  });
 }
 
 async function connectDevice({ includeAll = false } = {}) {
@@ -671,7 +717,13 @@ async function connectDevice({ includeAll = false } = {}) {
 async function disconnectUser() {
   if (busy()) return;
   closeColorPopover(false);
+  liveTransition = true;
+  refreshUI();
   const t = transport;
+  let stopFailure = null;
+  if (live?.active) {
+    try { await live.stop({ restore: true }); } catch (error) { stopFailure = error; }
+  }
   transport = null;
   connected = false;
   baseline = null;
@@ -679,8 +731,15 @@ async function disconnectUser() {
   if (t) {
     try { await t.close(); } catch { /* already gone */ }
   }
+  liveTransition = false;
   refreshUI();
-  toast('已断开键盘连接，页面继续保留当前预览。', 'info', 3400);
+  toast(
+    stopFailure
+      ? '已断开连接。Logo 恢复亮度的指令未获确认；如灯光仍很暗，重新连接后点「读取」即可恢复。'
+      : '已断开键盘连接，页面继续保留当前预览。',
+    'info',
+    stopFailure ? 5600 : 3400,
+  );
 }
 
 async function applyToDevice() {
@@ -688,10 +747,33 @@ async function applyToDevice() {
   if (!isDirty()) return;
   closeColorPopover(false);
   setBusy('sync');
+  const stoppedLive = Boolean(live?.active);
+  if (stoppedLive) {
+    try {
+      await live.stop({ restore: true });
+    } catch (error) {
+      const t = transport;
+      await loseTransport(t);
+      notifyLost('应用未完成：无法结束 Logo 实时呼吸，键盘连接已中断。');
+      busyAction = null;
+      refreshUI();
+      return;
+    }
+  }
+  if (!connected || !transport) {
+    busyAction = null;
+    refreshUI();
+    return;
+  }
+
+  const requested = snapshotOf(state);
+  const hardwareRequest = logoHardwareSnapshot(requested);
   let failure = null;
   let actual = null;
   try {
-    actual = await transport.writeAllAndSave(snapshotOf(state));
+    // Logo "breathe" (id 4) is a two-colour firmware animation. Persist solid
+    // light (id 5) as a safe fallback, then drive brightness from this page.
+    actual = await transport.writeAllAndSave(hardwareRequest);
   } catch (error) {
     failure = error;
   }
@@ -703,7 +785,7 @@ async function applyToDevice() {
       await loseTransport(t);
       notifyLost('写入未完成：键盘连接已中断或没有回应。请重新插拔后再连接。');
     } else {
-      toast(friendlyError(failure), 'error', 6800);
+      toast(`${stoppedLive ? '实时呼吸已停止，但' : ''}${friendlyError(failure)}`, 'error', 6800);
     }
     busyAction = null;
     refreshUI();
@@ -712,9 +794,22 @@ async function applyToDevice() {
 
   if (transport) {
     baseline = snapshotOf(actual);
-    state = snapshotOf(actual);
-    persistDraft();
-    toast('灯光已保存到键盘，现在生效。', 'success', 4200);
+    const liveBreath = requested.logo.effect === LIVE_LOGO_BREATHE_ID && actual.logo.effect === LIVE_LOGO_SOLID_ID;
+    if (liveBreath) {
+      state = snapshotOf(requested);
+      previewStartedAt = performance.now();
+      live.start(transport, { brightness: state.logo.brightness, speed: state.logo.speed });
+      persistDraft();
+      toast(
+        '已保存并开启 Logo 单色实时呼吸。请保持本页面打开；切到后台会暂停，关闭页面后键盘保持常亮。',
+        'success',
+        7200,
+      );
+    } else {
+      state = snapshotOf(actual);
+      persistDraft();
+      toast('灯光已保存到键盘，现在生效。', 'success', 4200);
+    }
   }
   busyAction = null;
   refreshUI({ scrollEffect: true });
@@ -724,6 +819,25 @@ async function readFromDevice() {
   if (!connected || !transport || busy()) return;
   closeColorPopover(false);
   setBusy('read');
+  const stoppedLive = Boolean(live?.active);
+  if (stoppedLive) {
+    try {
+      await live.stop({ restore: true });
+    } catch (error) {
+      const t = transport;
+      await loseTransport(t);
+      notifyLost('读取未完成：无法结束 Logo 实时呼吸，键盘连接已中断。');
+      busyAction = null;
+      refreshUI();
+      return;
+    }
+  }
+  if (!connected || !transport) {
+    busyAction = null;
+    refreshUI();
+    return;
+  }
+
   let failure = null;
   let actual = null;
   try {
@@ -750,10 +864,40 @@ async function readFromDevice() {
     baseline = snapshotOf(actual);
     state = snapshotOf(actual);
     persistDraft();
-    toast('已从键盘读取当前灯光。', 'success', 3600);
+    toast(
+      stoppedLive
+        ? '已停止实时呼吸，并读取键盘当前的常亮回退状态。'
+        : '已从键盘读取当前灯光。',
+      stoppedLive ? 'info' : 'success',
+      stoppedLive ? 5200 : 3600,
+    );
   }
   busyAction = null;
   refreshUI({ scrollEffect: true });
+}
+
+async function pauseLiveForBackground() {
+  if (!live?.active || live.paused || busy() || liveTransition) return;
+  try {
+    await live.pause({ restore: true });
+  } catch (error) {
+    if (transport) {
+      const t = transport;
+      await loseTransport(t);
+      notifyLost('页面切到后台时无法恢复 Logo 亮度：键盘连接已断开。');
+    }
+    return;
+  }
+  if (connected) refreshUI();
+}
+
+function resumeLiveFromBackground() {
+  if (!live?.active || !live.paused || !transport) return;
+  // Reset the preview clock together with the hardware phase so the on-screen
+  // preview and the keyboard start their bright-to-dim cycle together.
+  previewStartedAt = performance.now();
+  live.resume();
+  refreshUI();
 }
 
 /* -------------------------------------------------------------------------- */
@@ -902,6 +1046,23 @@ function bindEvents() {
       }
     });
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseLiveForBackground();
+    else resumeLiveFromBackground();
+  });
+
+  window.addEventListener('pagehide', () => live?.detachForUnload());
+
+  window.addEventListener('pageshow', (event) => {
+    // A bfcache restoration revives the page without reviving its HID session
+    // or timers. Drop the stale UI state and ask the user to reconnect.
+    if (!event.persisted || !connected) return;
+    const t = transport;
+    loseTransport(t).then(() => {
+      toast('页面已从后台恢复，请重新连接键盘以继续调光。', 'info', 4200);
+    });
+  });
 }
 
 /* -------------------------------------------------------------------------- */
@@ -909,6 +1070,7 @@ function bindEvents() {
 /* -------------------------------------------------------------------------- */
 function init() {
   preview = new KeyboardPreview(els.stage);
+  live = new LiveLogoBreath({ onError: handleLiveError });
   buildPalette();
   buildScenes();
   bindEvents();
