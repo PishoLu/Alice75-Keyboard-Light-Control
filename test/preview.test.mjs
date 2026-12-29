@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KeyboardPreview } from '../assets/keyboard.js';
-import { logoBreathPeriod } from '../assets/live-breath.js';
 
 function paintLogo(state, time) {
   const logoProps = {};
@@ -22,24 +21,22 @@ function paintLogo(state, time) {
   return { logoProps, stageProps, opacity: fake.logoEl.style.opacity };
 }
 
-test('logo breathing fades one colour to black and back instead of changing hue', () => {
+test('logo breathing crossfades to a second colour without fading out', () => {
   const state = { brightness: 150, effect: 4, speed: 2, hue: 170, sat: 220 };
-  const period = logoBreathPeriod(state.speed);
-  const amplitude = Math.pow(state.brightness / 180, 0.85).toFixed(3);
+  // One full breathe cycle takes 2π / 2.05 seconds of effect-local time.
+  const speedFactor = 0.35 + (state.speed / 4) * 1.8;
   const start = paintLogo(state, 0);
-  const quarter = paintLogo(state, period / 4);
-  const half = paintLogo(state, period / 2);
-  const end = paintLogo(state, period);
+  const half = paintLogo(state, Math.PI / (2.05 * speedFactor));
+  const end = paintLogo(state, (Math.PI * 2) / (2.05 * speedFactor));
 
-  assert.ok(start.logoProps['--logo-c2'].startsWith('hsl('));
-  assert.equal(start.opacity, amplitude, 'cycle starts at full configured brightness');
-  assert.ok(Number(quarter.opacity) > 0 && Number(quarter.opacity) < Number(start.opacity));
-  assert.equal(half.opacity, '0.000', 'single colour fades all the way to off');
-  assert.equal(start.logoProps['--logo-c2'], quarter.logoProps['--logo-c2']);
-  assert.equal(half.logoProps['--logo-c2'], start.logoProps['--logo-c2'], 'the colour itself never swaps');
+  assert.equal(start.logoProps['--logo-c2'], 'rgb(35 35 255 / 1)');
+  assert.equal(half.logoProps['--logo-c2'], 'rgb(255 252 35 / 1)');
+  assert.notEqual(start.logoProps['--logo-c2'], half.logoProps['--logo-c2']);
+  assert.equal(start.opacity, half.opacity, 'brightness stays level during the colour change');
+  assert.ok(Number(start.opacity) > 0.5, 'breathing never fades to black');
   assert.equal(end.logoProps['--logo-c2'], start.logoProps['--logo-c2']);
   assert.equal(end.opacity, start.opacity);
-  assert.equal(start.stageProps['--logo-color'], half.stageProps['--logo-color']);
+  assert.ok(start.logoProps['--logo-c2'].startsWith('rgb('));
 });
 
 test('logo breathing still respects zero brightness', () => {
